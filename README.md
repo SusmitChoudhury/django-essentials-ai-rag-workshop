@@ -1,0 +1,1 @@
+# django-essentials-ai-rag-workshop
