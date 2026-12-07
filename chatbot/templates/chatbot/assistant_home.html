@@ -1,0 +1,83 @@
+{% extends "blog/base.html" %}
+
+{% block title %}AI Assistants | Placement Cell Blog{% endblock %}
+
+{% block content %}
+  <h1 class="mb-2">AI Assistants</h1>
+  <p class="text-muted mb-4">
+    Compare a normal Gemini chatbot (closed-book exam) with our RAG assistant
+    grounded in Sunrise Institute of Technology Placement Cell documents (open-book exam).
+  </p>
+
+  {% if not api_configured %}
+    <div class="alert alert-warning" role="alert">
+      API key not configured. Open <code>myproject/.env</code>, paste your key after
+      <code>GEMINI_API_KEY=</code>, save, and restart the server.
+    </div>
+  {% endif %}
+
+  <!-- Two side-by-side cards comparing General Gemini vs RAG -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-6">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <h2 class="h4 card-title">General Gemini Assistant</h2>
+          <p class="card-text text-muted flex-grow-1">
+            Answers from Gemini's built-in general knowledge only, without reading your college placement files.
+          </p>
+          <a href="{% url 'chatbot:general_chat' %}" class="btn btn-outline-primary align-self-start">
+            Open General Assistant
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card h-100 shadow-sm border-success">
+        <div class="card-body d-flex flex-column">
+          <h2 class="h4 card-title">Placement Assistant (RAG - our own data)</h2>
+          <p class="card-text text-muted flex-grow-1">
+            Searches Sunrise Placement Cell documents first, answers only from retrieved context, and cites its sources.
+          </p>
+          <div class="d-flex align-items-center justify-content-between">
+            <a href="{% url 'chatbot:placement_chat' %}" class="btn btn-success">
+              Open Placement Assistant
+            </a>
+            <span class="small text-muted">
+              {{ doc_count }} docs &middot; {{ chunk_count }} chunks indexed
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suggested comparison questions box -->
+  <div class="card bg-light border-0">
+    <div class="card-body">
+      <h2 class="h5 mb-2">Try the same question in both</h2>
+      <p class="text-muted small mb-3">
+        Notice how the General Assistant gives generic advice (or cannot know our rules),
+        while the Placement RAG Assistant quotes Sunrise Institute's exact numbers and sources.
+      </p>
+
+      <div class="list-group">
+        {% for question in suggested_questions %}
+          <div class="list-group-item d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+            <span>{{ question }}</span>
+            <div class="d-flex gap-2 flex-shrink-0">
+              <a class="btn btn-sm btn-outline-primary"
+                 href="{% url 'chatbot:general_chat' %}?q={{ question|urlencode }}">
+                Ask General
+              </a>
+              <a class="btn btn-sm btn-outline-success"
+                 href="{% url 'chatbot:placement_chat' %}?q={{ question|urlencode }}">
+                Ask Placement RAG
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

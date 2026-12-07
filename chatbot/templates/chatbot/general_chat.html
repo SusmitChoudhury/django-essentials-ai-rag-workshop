@@ -1,0 +1,68 @@
+{% extends "blog/base.html" %}
+
+{% block title %}General Gemini Assistant | Placement Cell Blog{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-1">General Gemini Assistant</h1>
+      <p class="text-muted mb-0">
+        Answers from Gemini's general knowledge only (no college placement files).
+      </p>
+    </div>
+    <button id="clearChatBtn" type="button" class="btn btn-outline-secondary btn-sm">
+      Clear chat
+    </button>
+  </div>
+
+  {% if not api_configured %}
+    <div class="alert alert-warning" role="alert">
+      API key not configured. Open <code>myproject/.env</code>, paste your key after
+      <code>GEMINI_API_KEY=</code>, save, and restart the server.
+    </div>
+  {% endif %}
+
+  <div class="card shadow-sm">
+    <div id="chatMessages" class="card-body overflow-auto bg-light" style="height: 420px;">
+      {% if not history %}
+        <p id="emptyHint" class="text-muted text-center my-5">
+          Ask any general career or interview question to start chatting.
+        </p>
+      {% endif %}
+
+      {% for turn in history %}
+        <div class="d-flex flex-column mb-3 {% if turn.role == 'user' %}align-items-end{% else %}align-items-start{% endif %}">
+          <div class="p-3 rounded-3 {% if turn.role == 'user' %}bg-primary text-white{% else %}bg-white border{% endif %}"
+               style="max-width: 80%; white-space: pre-wrap;">{{ turn.text }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div id="typingIndicator" class="px-3 py-2 border-top bg-white text-muted small d-none">
+      <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+      Gemini is thinking...
+    </div>
+
+    <div class="card-footer bg-white">
+      <div id="chatError" class="alert alert-danger py-2 d-none" role="alert"></div>
+      <form id="chatForm" class="d-flex gap-2">
+        {% csrf_token %}
+        <input id="chatInput" type="text" class="form-control" maxlength="1000"
+               value="{{ prefill }}"
+               placeholder="Ask a general career question (max 1000 chars)...">
+        <button id="sendBtn" type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  {% include "chatbot/partials/chat_helpers.html" %}
+  <script>
+    window.initPlacementChatWidget({
+      sendUrl: "{% url 'chatbot:general_send' %}",
+      emptyHintText: "Ask any general career or interview question to start chatting.",
+      sendClearToServer: true
+    });
+  </script>
+{% endblock %}

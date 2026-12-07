@@ -1,0 +1,54 @@
+{% extends "blog/base.html" %}
+
+{% block title %}
+  {% if category %}{{ category.name }} | {% endif %}Latest posts | Placement Cell Blog
+{% endblock %}
+
+{% block content %}
+  <h1 class="mb-3">Latest articles</h1>
+
+  {% if category %}
+    <p class="text-muted mb-3">
+      Category: <span class="badge bg-secondary">{{ category.name }}</span>
+      <a href="{% url 'blog:post_list' %}" class="ms-2 small">Show all</a>
+    </p>
+  {% endif %}
+
+  <!-- Search form keeps the typed query in the input box -->
+  <form method="get" class="row g-2 mb-4">
+    <div class="col-sm-8 col-md-6">
+      <input type="search" name="q" value="{{ query }}"
+             class="form-control" placeholder="Search articles">
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+  </form>
+
+  <!-- Loop through the current page of published posts -->
+  {% for post in page_obj %}
+    <article class="card mb-3">
+      <div class="card-body">
+        <h2 class="h4 card-title">
+          <a href="{{ post.get_absolute_url }}" class="text-decoration-none">
+            {{ post.title }}
+          </a>
+        </h2>
+        <p class="card-text">{{ post.body|truncatewords:30 }}</p>
+        <div class="text-muted small">
+          By {{ post.author }} &middot; {{ post.created_at|date:"d M Y" }}
+          {% if post.category %}
+            <a href="{% url 'blog:category_posts' category_slug=post.category.slug %}"
+               class="badge bg-secondary text-decoration-none ms-2">
+              {{ post.category.name }}
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+  {% empty %}
+    <p class="text-muted">No published posts found.</p>
+  {% endfor %}
+
+  {% include "blog/partials/pagination.html" %}
+{% endblock %}

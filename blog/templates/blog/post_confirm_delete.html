@@ -1,0 +1,18 @@
+{% extends "blog/base.html" %}
+
+{% block title %}Delete post | Placement Cell Blog{% endblock %}
+
+{% block content %}
+  <h1 class="mb-3">Delete '{{ post.title }}'?</h1>
+  <p class="text-muted">This action cannot be undone.</p>
+
+  <!-- Deletion requires a POST request with CSRF protection -->
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Yes, delete</button>
+    <a class="btn btn-secondary"
+       href="{% if post.is_published %}{{ post.get_absolute_url }}{% else %}{% url 'blog:my_posts' %}{% endif %}">
+      Cancel
+    </a>
+  </form>
+{% endblock %}

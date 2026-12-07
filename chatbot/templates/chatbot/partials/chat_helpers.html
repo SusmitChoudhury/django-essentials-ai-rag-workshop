@@ -1,0 +1,161 @@
+<script>
+  // Shared helper for both chatbots: handles CSRF, JSON fetch POST, and safe textContent bubbles
+  window.initPlacementChatWidget = function (options) {
+    const sendUrl = options.sendUrl;
+    const emptyHintText = options.emptyHintText;
+    const sendClearToServer = Boolean(options.sendClearToServer);
+
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearBtn = document.getElementById("clearChatBtn");
+    const typingIndicator = document.getElementById("typingIndicator");
+    const chatError = document.getElementById("chatError");
+
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) {
+        return parts.pop().split(";").shift();
+      }
+      return "";
+    }
+
+    function getCsrfToken() {
+      const cookieToken = getCookie("csrftoken");
+      if (cookieToken) return cookieToken;
+      const input = chatForm.querySelector('input[name="csrfmiddlewaretoken"]');
+      return input ? input.value : "";
+    }
+
+    function showError(msg) {
+      chatError.textContent = msg;
+      chatError.classList.remove("d-none");
+    }
+
+    function clearError() {
+      chatError.textContent = "";
+      chatError.classList.add("d-none");
+    }
+
+    function appendBubble(role, text, sources) {
+      const hint = document.getElementById("emptyHint");
+      if (hint) hint.remove();
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "d-flex flex-column mb-3 " + (role === "user" ? "align-items-end" : "align-items-start");
+
+      const bubble = document.createElement("div");
+      bubble.className = "p-3 rounded-3 " + (role === "user" ? "bg-primary text-white" : "bg-white border");
+      bubble.style.maxWidth = "80%";
+      bubble.style.whiteSpace = "pre-wrap";
+      // Use textContent (never innerHTML) so HTML in replies is safely escaped
+      bubble.textContent = text;
+      wrapper.appendChild(bubble);
+
+      if (role !== "user" && Array.isArray(sources) && sources.length > 0) {
+        const sourceRow = document.createElement("div");
+        sourceRow.className = "mt-1 d-flex flex-wrap align-items-center gap-1";
+
+        const label = document.createElement("span");
+        label.className = "small text-muted me-1";
+        label.textContent = "Sources:";
+        sourceRow.appendChild(label);
+
+        const seen = new Set();
+        sources.forEach(function (src) {
+          if (!src || !src.title || seen.has(src.title)) return;
+          seen.add(src.title);
+          const badge = document.createElement("span");
+          badge.className = "badge bg-secondary";
+          badge.textContent = src.title;
+          sourceRow.appendChild(badge);
+        });
+        wrapper.appendChild(sourceRow);
+      }
+
+      chatMessages.appendChild(wrapper);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function resetEmptyState() {
+      chatMessages.replaceChildren();
+      const hint = document.createElement("p");
+      hint.id = "emptyHint";
+      hint.className = "text-muted text-center my-5";
+      hint.textContent = emptyHintText;
+      chatMessages.appendChild(hint);
+    }
+
+    chatForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      clearError();
+
+      const message = chatInput.value.trim();
+      if (!message) {
+        showError("Please enter a message.");
+        return;
+      }
+
+      appendBubble("user", message);
+      chatInput.value = "";
+      sendBtn.disabled = true;
+      typingIndicator.classList.remove("d-none");
+
+      try {
+        const response = await fetch(sendUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCsrfToken(),
+          },
+          body: JSON.stringify({ message: message }),
+        });
+        const data = await response.json();
+        if (!response.ok || data.error) {
+          showError(data.error || "Could not get a reply.");
+        } else {
+          appendBubble("model", data.reply, data.sources);
+        }
+      } catch (err) {
+        showError("Network error while contacting the server.");
+      } finally {
+        typingIndicator.classList.add("d-none");
+        sendBtn.disabled = false;
+        chatInput.focus();
+      }
+    });
+
+    clearBtn.addEventListener("click", async function () {
+      clearError();
+      if (!sendClearToServer) {
+        resetEmptyState();
+        return;
+      }
+      try {
+        const response = await fetch(sendUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCsrfToken(),
+          },
+          body: JSON.stringify({ clear: true }),
+        });
+        if (response.ok) {
+          resetEmptyState();
+        }
+      } catch (err) {
+        showError("Could not clear chat history.");
+      }
+    });
+
+    // Optional clickable example question buttons (used on Placement RAG page)
+    document.querySelectorAll(".example-question-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        chatInput.value = btn.dataset.question || btn.textContent.trim();
+        chatInput.focus();
+      });
+    });
+  };
+</script>

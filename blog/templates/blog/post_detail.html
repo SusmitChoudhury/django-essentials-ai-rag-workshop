@@ -1,0 +1,57 @@
+{% extends "blog/base.html" %}
+
+{% block title %}{{ post.title }} | Placement Cell Blog{% endblock %}
+
+{% block content %}
+  <article class="mb-4">
+    <h1>{{ post.title }}</h1>
+    <p class="text-muted">
+      By {{ post.author }} &middot; {{ post.created_at|date:"d M Y" }}
+      {% if post.category %}
+        <a href="{% url 'blog:category_posts' category_slug=post.category.slug %}"
+           class="badge bg-secondary text-decoration-none ms-2">
+          {{ post.category.name }}
+        </a>
+      {% endif %}
+    </p>
+    <div class="mt-4">
+      {{ post.body|linebreaks }}
+    </div>
+  </article>
+
+  <!-- Only the post author can see Edit and Delete links -->
+  {% if user == post.author %}
+    <div class="mb-4">
+      <a class="btn btn-sm btn-outline-primary"
+         href="{% url 'blog:post_update' slug=post.slug %}">Edit</a>
+      <a class="btn btn-sm btn-outline-danger"
+         href="{% url 'blog:post_delete' slug=post.slug %}">Delete</a>
+    </div>
+  {% endif %}
+
+  <hr>
+
+  <!-- Approved comments section -->
+  <section class="mb-4">
+    <h2 class="h4 mb-3">Comments</h2>
+    {% for comment in comments %}
+      <div class="border rounded p-3 mb-2">
+        <strong>{{ comment.name }}</strong>
+        <span class="text-muted small">&middot; {{ comment.created_at|date:"d M Y" }}</span>
+        <p class="mb-0 mt-1">{{ comment.message }}</p>
+      </div>
+    {% empty %}
+      <p class="text-muted">No comments yet.</p>
+    {% endfor %}
+  </section>
+
+  <!-- New comment form -->
+  <section>
+    <h3 class="h5 mb-3">Leave a comment</h3>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-primary">Submit</button>
+    </form>
+  </section>
+{% endblock %}

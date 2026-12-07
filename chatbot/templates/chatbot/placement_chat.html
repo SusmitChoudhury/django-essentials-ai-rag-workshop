@@ -1,0 +1,78 @@
+{% extends "blog/base.html" %}
+
+{% block title %}Placement Assistant (RAG) | Placement Cell Blog{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-1">Placement Assistant (RAG)</h1>
+      <p class="text-muted mb-0">
+        Searches Sunrise Institute Placement Cell documents first and cites sources.
+      </p>
+    </div>
+    <button id="clearChatBtn" type="button" class="btn btn-outline-secondary btn-sm">
+      Clear chat
+    </button>
+  </div>
+
+  {% if not api_configured %}
+    <div class="alert alert-warning" role="alert">
+      API key not configured. Open <code>myproject/.env</code>, paste your key after
+      <code>GEMINI_API_KEY=</code>, save, and restart the server.
+    </div>
+  {% elif chunk_count == 0 %}
+    <div class="alert alert-info" role="alert">
+      No document chunks are indexed yet. Run
+      <code>venv\Scripts\python.exe manage.py ingest_knowledge</code> to index the placement files.
+    </div>
+  {% endif %}
+
+  <!-- 5 clickable example questions -->
+  <div class="mb-3">
+    <span class="small text-muted d-block mb-2">Example questions (click to fill):</span>
+    <div class="d-flex flex-wrap gap-2">
+      {% for question in example_questions %}
+        <button type="button"
+                class="btn btn-sm btn-outline-success example-question-btn"
+                data-question="{{ question }}">
+          {{ question }}
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div id="chatMessages" class="card-body overflow-auto bg-light" style="height: 420px;">
+      <p id="emptyHint" class="text-muted text-center my-5">
+        Ask a question about Sunrise Placement Cell eligibility, packages, drive rules, or internships.
+      </p>
+    </div>
+
+    <div id="typingIndicator" class="px-3 py-2 border-top bg-white text-muted small d-none">
+      <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+      Searching placement documents and writing answer...
+    </div>
+
+    <div class="card-footer bg-white">
+      <div id="chatError" class="alert alert-danger py-2 d-none" role="alert"></div>
+      <form id="chatForm" class="d-flex gap-2">
+        {% csrf_token %}
+        <input id="chatInput" type="text" class="form-control" maxlength="1000"
+               value="{{ prefill }}"
+               placeholder="Ask about Sunrise Placement Cell rules (max 1000 chars)...">
+        <button id="sendBtn" type="submit" class="btn btn-success">Send</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  {% include "chatbot/partials/chat_helpers.html" %}
+  <script>
+    window.initPlacementChatWidget({
+      sendUrl: "{% url 'chatbot:placement_send' %}",
+      emptyHintText: "Ask a question about Sunrise Placement Cell eligibility, packages, drive rules, or internships.",
+      sendClearToServer: false
+    });
+  </script>
+{% endblock %}
